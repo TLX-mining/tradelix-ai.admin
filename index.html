@@ -198,15 +198,43 @@
     </div>
 
     <div class="section-title">⚡ QUICK ACTIONS</div>
-    <div class="card" style="padding: 14px;">
-        <button class="btn-block" onclick="showScreen('sendSignalScreen')" style="margin-bottom: 8px;">📤 Send New Signal</button>
-        <button class="btn-block outline" onclick="showScreen('sendRecommendationScreen')" style="margin-bottom: 8px; border-color: var(--gold); color: var(--gold);">💡 Send Recommendation</button>
-        <button class="btn-block outline" onclick="openManageRecommendations()" style="margin-bottom: 8px; border-color: var(--red); color: var(--red);">🗑️ Manage Recommendations</button>
-        <button class="btn-block outline" onclick="showScreen('manageInvestmentsScreen'); loadDepositRequests(); loadWithdrawRequests();" style="margin-bottom: 8px; border-color: var(--green); color: var(--green);">💼 Manage Investments</button>
-        <button class="btn-block outline" onclick="showScreen('manageTradesScreen'); loadTradeSubscribers();" style="margin-bottom: 8px; border-color: var(--blue); color: var(--blue);">📈 Manage Trades (Isolated)</button>
-        <button class="btn-block outline" onclick="showScreen('usersScreen')" style="margin-bottom: 8px;">👥 Manage Users</button>
-        <button class="btn-block outline" onclick="openManageSignals()" style="border-color: var(--red); color: var(--red);">🗑️ Manage Sent Signals</button>
-    </div>
+    <!-- ✅ Card 1: Finance & Users -->
+<div class="card" style="padding: 14px; margin-bottom: 15px;">
+    <h3 style="color: #F5C518; font-size: 15px; margin-bottom: 12px; text-align: center; font-weight: 900;">💰 Finance & Users</h3>
+    
+    <button class="btn-block" onclick="showScreen('usersScreen')" style="width: 100%; padding: 14px; margin-bottom: 10px; background: #1F1F1F; color: #fff; border: 1px solid #444; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        👥 Manage Users
+    </button>
+    
+    <button class="btn-block" onclick="showScreen('manageInvestmentsScreen'); loadDepositRequests(); loadWithdrawRequests();" style="width: 100%; padding: 14px; margin-bottom: 10px; background: #1F1F1F; color: #00D084; border: 1px solid #00D084; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        💼 Manage Investments
+    </button>
+    
+    <button class="btn-block" onclick="showScreen('manageTradesScreen'); loadTradeSubscribers();" style="width: 100%; padding: 14px; background: #1F1F1F; color: #3b82f6; border: 1px solid #3b82f6; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        📈 Manage Trades (Isolated)
+    </button>
+</div>
+
+<!-- ✅ Card 2: Signals & Content -->
+<div class="card" style="padding: 14px; margin-bottom: 15px;">
+    <h3 style="color: #F5C518; font-size: 15px; margin-bottom: 12px; text-align: center; font-weight: 900;">📢 Signals & Content</h3>
+    
+    <button class="btn-block" onclick="showScreen('sendSignalScreen')" style="width: 100%; padding: 15px; margin-bottom: 10px; background: #F5C518; color: #000; border: none; border-radius: 10px; font-weight: 900; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        🚀 Send New Signal
+    </button>
+    
+    <button class="btn-block" onclick="showScreen('sendRecommendationScreen')" style="width: 100%; padding: 14px; margin-bottom: 10px; background: transparent; color: #F5C518; border: 1px solid #F5C518; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        💡 Send Recommendation
+    </button>
+    
+    <button class="btn-block" onclick="openManageRecommendations()" style="width: 100%; padding: 14px; margin-bottom: 10px; background: transparent; color: #FF4757; border: 1px solid #FF4757; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        🗑️ Manage Recommendations
+    </button>
+
+    <button class="btn-block" onclick="openManageSignals()" style="width: 100%; padding: 14px; background: transparent; color: #FF4757; border: 1px solid #FF4757; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        🗑️ Manage Sent Signals
+    </button>
+</div>
 
     <div class="section-title">🔔 RECENT ACTIVITY</div>
     <div id="recentActivity"><div class="empty-state"><div class="icon">📭</div><h3>No Activity Yet</h3></div></div>

@@ -1687,6 +1687,10 @@ window.approveGoldDeposit = async function(depositId, userId, amount) {
         
         alert('✅ Gold Deposit Approved and added to Gold Balance!');
     } catch (e) { 
+        // ✅ تحديث البطاقات فوراً
+if (typeof loadGoldForexSubscribers === 'function') {
+    loadGoldForexSubscribers();
+}
         console.error(e); 
         alert('❌ Error approving deposit'); 
     }

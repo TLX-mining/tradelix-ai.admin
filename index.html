@@ -2532,11 +2532,14 @@ window.deleteForexDeposit = async function(depositId) {
 // =========================================================
 // دالة جلب وعرض بطاقات مستخدمي الذهب والفوركس المقبولين
 // =========================================================
+// =========================================================
+// دالة جلب وعرض بطاقات مستخدمي الذهب والفوركس (النهائية)
+// =========================================================
 window.loadGoldForexSubscribers = async function() {
     
     // دالة مساعدة لإنشاء شكل البطاقة
     const createSubscriberCard = (user, type, amount) => {
-        let displayBalance = type === 'gold' ? (user.goldBalance || 0) : (user.forexBalance || 0);
+        let displayBalance = amount; 
         
         return `
             <div style="background: #1c1c1e; border-radius: 16px; padding: 20px; margin-bottom: 15px; border-left: 5px solid #00D084; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">
@@ -2548,7 +2551,9 @@ window.loadGoldForexSubscribers = async function() {
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
                     <span style="color: #00D084; font-size: 12px; font-weight: 900; margin-bottom: 5px;">ACTIVE</span>
-                    <button onclick="showScreen('manageTradesScreen'); openUserDetail('${user.uid}');" style="width: 110px; background: #D4A017; color: #000; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🛠️ Manage</button>
+                    <!-- ✅ زر الإدارة الصحيح -->
+                    <button onclick="openUserDetail('${user.uid}'); showScreen('tradeDetailsScreen');" style="width: 110px; background: #D4A017; color: #000; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🛠️ Manage</button>
+                    
                     <button onclick="resetUserBalance('${user.uid}', '${type}')" style="width: 110px; background: #E74C3C; color: #fff; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🗑️ Delete</button>
                 </div>
             </div>
@@ -2589,6 +2594,19 @@ window.loadGoldForexSubscribers = async function() {
     } catch(e) { 
         console.error("Error loading subscribers:", e); 
     }
+};
+
+// =========================================================
+// دالة مساعدة لتصفير الرصيد عند الضغط على Delete
+// =========================================================
+window.resetUserBalance = async function(userId, type) {
+    if (!confirm(`Are you sure you want to reset this user's ${type} balance to zero?`)) return;
+    try {
+        const field = type === 'gold' ? 'goldBalance' : 'forexBalance';
+        await updateDoc(doc(db, 'tradelix_users', userId), { [field]: 0 });
+        alert(`✅ ${type} balance reset to zero.`);
+        loadGoldForexSubscribers(); 
+    } catch(e) { console.error(e); alert('❌ Error resetting balance'); }
 };
 
 // دالة مساعدة لتصفير الرصيد عند الضغط على Delete

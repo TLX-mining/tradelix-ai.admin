@@ -1664,21 +1664,32 @@ window.loadGoldForexRequests = function() {
     }
 };
 
-// 3. دالة قبول طلب إيداع الذهب
+// 3. دالة قبول طلب إيداع الذهب (معدلة للفصل)
 window.approveGoldDeposit = async function(depositId, userId, amount) {
     if (!confirm('Are you sure you want to approve this Gold deposit?')) return;
     try {
-        // تحديث حالة الطلب إلى مقبول
+        // 1. تحديث حالة الطلب إلى مقبول
         await updateDoc(doc(db, 'gold_deposits', depositId), { status: 'approved' });
-        // إضافة المبلغ لرصيد المستخدم
+        
+        // 2. جلب بيانات المستخدم
         const userRef = doc(db, 'tradelix_users', userId);
         const userSnap = await getDocs(query(collection(db, 'tradelix_users'), where('__name__', '==', userId)));
+        
         if (!userSnap.empty) {
-            const currentBalance = userSnap.docs[0].data().balance || 0;
-            await updateDoc(userRef, { balance: currentBalance + amount });
+            const userData = userSnap.docs[0].data();
+            
+            // ✅ 3. قراءة رصيد الذهب فقط (وليس الرصيد العام)
+            const currentGoldBalance = userData.goldBalance || 0; 
+            
+            // ✅ 4. إضافة المبلغ إلى حقل goldBalance فقط
+            await updateDoc(userRef, { goldBalance: currentGoldBalance + amount });
         }
-        alert('✅ Gold Deposit Approved and Balance Updated!');
-    } catch (e) { console.error(e); alert('❌ Error approving deposit'); }
+        
+        alert('✅ Gold Deposit Approved and added to Gold Balance!');
+    } catch (e) { 
+        console.error(e); 
+        alert('❌ Error approving deposit'); 
+    }
 };
 
 // 4. دالة حذف طلب إيداع الذهب
@@ -1690,19 +1701,38 @@ window.deleteGoldDeposit = async function(depositId) {
     } catch (e) { console.error(e); alert('❌ Error deleting deposit'); }
 };
 
-// 5. دالة قبول طلب إيداع الفوركس
+// 5. دالة قبول طلب إيداع الفوركس (معدلة للفصل والتحديث الفوري)
 window.approveForexDeposit = async function(depositId, userId, amount) {
     if (!confirm('Are you sure you want to approve this Forex deposit?')) return;
     try {
+        // 1. تحديث حالة الطلب إلى مقبول
         await updateDoc(doc(db, 'forex_deposits', depositId), { status: 'approved' });
+        
+        // 2. جلب بيانات المستخدم
         const userRef = doc(db, 'tradelix_users', userId);
         const userSnap = await getDocs(query(collection(db, 'tradelix_users'), where('__name__', '==', userId)));
+        
         if (!userSnap.empty) {
-            const currentBalance = userSnap.docs[0].data().balance || 0;
-            await updateDoc(userRef, { balance: currentBalance + amount });
+            const userData = userSnap.docs[0].data();
+            
+            // ✅ 3. قراءة الرصيد الخاص بالفوركس فقط
+            const currentForexBalance = userData.forexBalance || 0; 
+            
+            // ✅ 4. إضافة المبلغ إلى حقل forexBalance فقط
+            await updateDoc(userRef, { forexBalance: currentForexBalance + amount });
         }
-        alert('✅ Forex Deposit Approved and Balance Updated!');
-    } catch (e) { console.error(e); alert('❌ Error approving deposit'); }
+        
+        alert('✅ Forex Deposit Approved and added to Forex Balance!');
+        
+        // ✅ هذا السطر يضمن ظهور البطاقة فوراً إذا كنت في الشاشة
+        if (typeof loadGoldForexSubscribers === 'function') {
+            loadGoldForexSubscribers();
+        }
+        
+    } catch (e) { 
+        console.error(e); 
+        alert('❌ Error approving deposit'); 
+    }
 };
 
 // 6. دالة حذف طلب إيداع الفوركس
@@ -2504,71 +2534,72 @@ window.deleteForexDeposit = async function(depositId) {
 // =========================================================
 window.loadGoldForexSubscribers = async function() {
     
-    // دالة مساعدة لإنشاء شكل البطاقة (نفس تصميم العملات الرقمية)
-    const createSubscriberCard = (user, type, amount, depositId) => {
+    // دالة مساعدة لإنشاء شكل البطاقة
+    const createSubscriberCard = (user, type, amount) => {
+        let displayBalance = type === 'gold' ? (user.goldBalance || 0) : (user.forexBalance || 0);
+        
         return `
             <div style="background: #1c1c1e; border-radius: 16px; padding: 20px; margin-bottom: 15px; border-left: 5px solid #00D084; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">
                 <div style="flex: 1; padding-right: 10px;">
                     <h3 style="color: #fff; font-size: 18px; font-weight: 900; margin: 0 0 4px 0; font-family: 'Tajawal', sans-serif;">${user.name || user.userName || 'Unknown'}</h3>
                     <p style="color: #888; font-size: 13px; margin: 0 0 10px 0; font-family: 'Tajawal', sans-serif;">${user.email || user.userEmail || 'No Email'}</p>
-                    <p style="color: #00D084; font-size: 20px; font-weight: 900; margin: 0 0 4px 0; font-family: 'Tajawal', sans-serif;">Deposited: $${amount}</p>
-                    <p style="color: #888; font-size: 12px; margin: 0; font-family: 'Tajawal', sans-serif;">Status: approved</p>
+                    <p style="color: #00D084; font-size: 20px; font-weight: 900; margin: 0 0 4px 0; font-family: 'Tajawal', sans-serif;">${type === 'gold' ? 'Gold' : 'Forex'} Balance: $${displayBalance}</p>
+                    <p style="color: #888; font-size: 12px; margin: 0; font-family: 'Tajawal', sans-serif;">Status: active</p>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
-                    <span style="color: #00D084; font-size: 12px; font-weight: 900; margin-bottom: 5px;">APPROVED</span>
-                    
-                    <!-- زر الإدارة (يفتح واجهة التعديل الخاصة بك) -->
+                    <span style="color: #00D084; font-size: 12px; font-weight: 900; margin-bottom: 5px;">ACTIVE</span>
                     <button onclick="openUserDetail('${user.uid}')" style="width: 110px; background: #D4A017; color: #000; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🛠️ Manage</button>
-                    
-                    <!-- زر المسح (يستخدم دالة الحذف الخاصة بك) -->
-                    <button onclick="delete${type === 'gold' ? 'Gold' : 'Forex'}Deposit('${depositId}')" style="width: 110px; background: #E74C3C; color: #fff; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🗑️ Delete</button>
+                    <button onclick="resetUserBalance('${user.uid}', '${type}')" style="width: 110px; background: #E74C3C; color: #fff; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🗑️ Delete</button>
                 </div>
             </div>
         `;
     };
 
     try {
-        // --- 1. جلب وعرض مستخدمي الذهب (الذين تمت الموافقة على إيداعهم) ---
+        // --- 1. جلب وعرض مستخدمي الذهب ---
         const goldList = document.getElementById('goldSubscribersCardsList');
         if (goldList) {
             goldList.innerHTML = ''; 
-            const goldSnap = await getDocs(query(collection(db, 'gold_deposits'), where('status', '==', 'approved')));
-            if (!goldSnap.empty) {
-                let html = '';
-                for (const doc of goldSnap.docs) {
-                    const deposit = doc.data();
-                    const userDoc = await getDoc(doc(db, 'tradelix_users', deposit.userId));
-                    if (userDoc.exists()) {
-                        const userData = userDoc.data();
-                        html += createSubscriberCard({...userData, uid: deposit.userId}, 'gold', deposit.amount, doc.id);
-                    }
+            const usersSnap = await getDocs(collection(db, 'tradelix_users'));
+            let html = '';
+            usersSnap.forEach(doc => {
+                const user = doc.data();
+                if (user.goldBalance && user.goldBalance > 0) {
+                    html += createSubscriberCard({...user, uid: doc.id}, 'gold', user.goldBalance);
                 }
-                goldList.innerHTML = html;
-            }
+            });
+            goldList.innerHTML = html;
         }
 
-        // --- 2. جلب وعرض مستخدمي الفوركس (الذين تمت الموافقة على إيداعهم) ---
+        // --- 2. جلب وعرض مستخدمي الفوركس ---
         const forexList = document.getElementById('forexSubscribersCardsList');
         if (forexList) {
             forexList.innerHTML = ''; 
-            const forexSnap = await getDocs(query(collection(db, 'forex_deposits'), where('status', '==', 'approved')));
-            if (!forexSnap.empty) {
-                let html = '';
-                for (const doc of forexSnap.docs) {
-                    const deposit = doc.data();
-                    const userDoc = await getDoc(doc(db, 'tradelix_users', deposit.userId));
-                    if (userDoc.exists()) {
-                        const userData = userDoc.data();
-                        html += createSubscriberCard({...userData, uid: deposit.userId}, 'forex', deposit.amount, doc.id);
-                    }
+            const usersSnap = await getDocs(collection(db, 'tradelix_users'));
+            let html = '';
+            usersSnap.forEach(doc => {
+                const user = doc.data();
+                if (user.forexBalance && user.forexBalance > 0) {
+                    html += createSubscriberCard({...user, uid: doc.id}, 'forex', user.forexBalance);
                 }
-                forexList.innerHTML = html;
-            }
+            });
+            forexList.innerHTML = html;
         }
 
     } catch(e) { 
         console.error("Error loading subscribers:", e); 
     }
+};
+
+// دالة مساعدة لتصفير الرصيد عند الضغط على Delete
+window.resetUserBalance = async function(userId, type) {
+    if (!confirm(`Are you sure you want to reset this user's ${type} balance to zero?`)) return;
+    try {
+        const field = type === 'gold' ? 'goldBalance' : 'forexBalance';
+        await updateDoc(doc(db, 'tradelix_users', userId), { [field]: 0 });
+        alert(`✅ ${type} balance reset to zero.`);
+        loadGoldForexSubscribers(); 
+    } catch(e) { console.error(e); alert('❌ Error resetting balance'); }
 };
 </script>
     <script src="chat.js?v=10"></script>

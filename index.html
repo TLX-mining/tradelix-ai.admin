@@ -213,6 +213,10 @@
     <button class="btn-block" onclick="showScreen('manageTradesScreen'); loadTradeSubscribers();" style="width: 100%; padding: 14px; background: #1F1F1F; color: #3b82f6; border: 1px solid #3b82f6; border-radius: 10px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
         📈 Manage Trades (Isolated)
     </button>
+    <!-- الزر الجديد للذهب والفوركس -->
+<button class="btn-block" style="background: rgba(20, 20, 20, 0.9); border: 1.5px solid #F5C518; color: #F5C518; margin-top: 10px; padding: 14px; border-radius: 10px; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="showScreen('manageGoldForexScreen'); loadGoldForexRequests();">
+    <span>🥇</span> Manage Gold & Forex
+</button>
 </div>
 
 <!-- ✅ Card 2: Signals & Content -->
@@ -511,6 +515,29 @@
         <button class="nav-item" onclick="showScreen('dashboardScreen')"><span class="icon">📊</span><span>Dash</span></button>
         <button class="nav-item active" onclick="showScreen('usersScreen')"><span class="icon">👥</span><span>Users</span></button>
         <button class="nav-item" onclick="showScreen('referralsScreen'); loadReferrals();"><span class="icon">🎁</span><span>Referrals</span></button>
+        <button class="nav-item" onclick="showScreen('sendSignalScreen')"><span class="icon">📤</span><span>Signal</span></button>
+        <button class="nav-item" onclick="handleLogout()"><span class="icon">🚪</span><span>Logout</span></button>
+    </div>
+</div>
+    
+<!-- ✅ شاشة إدارة الذهب والفوركس الجديدة -->
+<div id="manageGoldForexScreen" class="screen">
+    <div class="header">
+        <div class="header-logo" style="overflow: hidden; display: flex; justify-content: center; align-items: center; padding: 0;"><img src="https://i.ibb.co/mFbzYCBP/file-00000000d83482088d1d2cc4fffd9703.png" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;"></div>
+        <div class="bell-icon" onclick="showScreen('dashboardScreen')">✕</div>
+    </div>
+    <div class="section-title">🥇 Gold Deposit Requests</div>
+    <div id="adminGoldDepositList" class="card">
+        <p style="color:#888; text-align:center; font-size:12px;">No pending Gold deposits.</p>
+    </div>
+    <div class="section-title">💱 Forex Deposit Requests</div>
+    <div id="adminForexDepositList" class="card">
+        <p style="color:#888; text-align:center; font-size:12px;">No pending Forex deposits.</p>
+    </div>
+    <div class="bottom-nav">
+        <button class="nav-item" onclick="showScreen('dashboardScreen')"><span class="icon">📊</span><span>Dash</span></button>
+        <button class="nav-item" onclick="showScreen('usersScreen')"><span class="icon">👥</span><span>Users</span></button>
+        <button class="nav-item active" onclick="showScreen('manageGoldForexScreen'); loadGoldForexRequests();"><span class="icon">💼</span><span>Gold/Forex</span></button>
         <button class="nav-item" onclick="showScreen('sendSignalScreen')"><span class="icon">📤</span><span>Signal</span></button>
         <button class="nav-item" onclick="handleLogout()"><span class="icon">🚪</span><span>Logout</span></button>
     </div>

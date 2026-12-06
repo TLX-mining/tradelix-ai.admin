@@ -526,18 +526,28 @@
         <div class="header-logo" style="overflow: hidden; display: flex; justify-content: center; align-items: center; padding: 0;"><img src="https://i.ibb.co/mFbzYCBP/file-00000000d83482088d1d2cc4fffd9703.png" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;"></div>
         <div class="bell-icon" onclick="showScreen('dashboardScreen')">✕</div>
     </div>
+
+    <!-- قسم الذهب -->
     <div class="section-title">🥇 Gold Deposit Requests</div>
     <div id="adminGoldDepositList" class="card">
         <p style="color:#888; text-align:center; font-size:12px;">No pending Gold deposits.</p>
     </div>
+    <!-- ✅ الحاوية الجديدة لبطاقات الذهب (تحت العبارة مباشرة) -->
+    <div id="goldSubscribersCardsList" style="padding: 0 15px;"></div>
+
+    <!-- قسم الفوركس -->
     <div class="section-title">💱 Forex Deposit Requests</div>
     <div id="adminForexDepositList" class="card">
         <p style="color:#888; text-align:center; font-size:12px;">No pending Forex deposits.</p>
     </div>
+    <!-- ✅ الحاوية الجديدة لبطاقات الفوركس (تحت العبارة مباشرة) -->
+    <div id="forexSubscribersCardsList" style="padding: 0 15px;"></div>
+
     <div class="bottom-nav">
         <button class="nav-item" onclick="showScreen('dashboardScreen')"><span class="icon">📊</span><span>Dash</span></button>
         <button class="nav-item" onclick="showScreen('usersScreen')"><span class="icon">👥</span><span>Users</span></button>
-        <button class="nav-item active" onclick="showScreen('manageGoldForexScreen'); loadGoldForexRequests();"><span class="icon">💼</span><span>Gold/Forex</span></button>
+        <!-- ✅ تم إضافة استدعاء الدالة الجديدة هنا -->
+        <button class="nav-item active" onclick="showScreen('manageGoldForexScreen'); loadGoldForexRequests(); loadGoldForexSubscribers();"><span class="icon">💼</span><span>Gold/Forex</span></button>
         <button class="nav-item" onclick="showScreen('sendSignalScreen')"><span class="icon">📤</span><span>Signal</span></button>
         <button class="nav-item" onclick="handleLogout()"><span class="icon">🚪</span><span>Logout</span></button>
     </div>
@@ -2489,6 +2499,77 @@ window.deleteForexDeposit = async function(depositId) {
         initFirebase();
         updateBadge();
     });
+// =========================================================
+// دالة جلب وعرض بطاقات مستخدمي الذهب والفوركس المقبولين
+// =========================================================
+window.loadGoldForexSubscribers = async function() {
+    
+    // دالة مساعدة لإنشاء شكل البطاقة (نفس تصميم العملات الرقمية)
+    const createSubscriberCard = (user, type, amount, depositId) => {
+        return `
+            <div style="background: #1c1c1e; border-radius: 16px; padding: 20px; margin-bottom: 15px; border-left: 5px solid #00D084; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">
+                <div style="flex: 1; padding-right: 10px;">
+                    <h3 style="color: #fff; font-size: 18px; font-weight: 900; margin: 0 0 4px 0; font-family: 'Tajawal', sans-serif;">${user.name || user.userName || 'Unknown'}</h3>
+                    <p style="color: #888; font-size: 13px; margin: 0 0 10px 0; font-family: 'Tajawal', sans-serif;">${user.email || user.userEmail || 'No Email'}</p>
+                    <p style="color: #00D084; font-size: 20px; font-weight: 900; margin: 0 0 4px 0; font-family: 'Tajawal', sans-serif;">Deposited: $${amount}</p>
+                    <p style="color: #888; font-size: 12px; margin: 0; font-family: 'Tajawal', sans-serif;">Status: approved</p>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
+                    <span style="color: #00D084; font-size: 12px; font-weight: 900; margin-bottom: 5px;">APPROVED</span>
+                    
+                    <!-- زر الإدارة (يفتح واجهة التعديل الخاصة بك) -->
+                    <button onclick="openUserDetail('${user.uid}')" style="width: 110px; background: #D4A017; color: #000; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🛠️ Manage</button>
+                    
+                    <!-- زر المسح (يستخدم دالة الحذف الخاصة بك) -->
+                    <button onclick="delete${type === 'gold' ? 'Gold' : 'Forex'}Deposit('${depositId}')" style="width: 110px; background: #E74C3C; color: #fff; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🗑️ Delete</button>
+                </div>
+            </div>
+        `;
+    };
+
+    try {
+        // --- 1. جلب وعرض مستخدمي الذهب (الذين تمت الموافقة على إيداعهم) ---
+        const goldList = document.getElementById('goldSubscribersCardsList');
+        if (goldList) {
+            goldList.innerHTML = ''; 
+            const goldSnap = await getDocs(query(collection(db, 'gold_deposits'), where('status', '==', 'approved')));
+            if (!goldSnap.empty) {
+                let html = '';
+                for (const doc of goldSnap.docs) {
+                    const deposit = doc.data();
+                    const userDoc = await getDoc(doc(db, 'tradelix_users', deposit.userId));
+                    if (userDoc.exists()) {
+                        const userData = userDoc.data();
+                        html += createSubscriberCard({...userData, uid: deposit.userId}, 'gold', deposit.amount, doc.id);
+                    }
+                }
+                goldList.innerHTML = html;
+            }
+        }
+
+        // --- 2. جلب وعرض مستخدمي الفوركس (الذين تمت الموافقة على إيداعهم) ---
+        const forexList = document.getElementById('forexSubscribersCardsList');
+        if (forexList) {
+            forexList.innerHTML = ''; 
+            const forexSnap = await getDocs(query(collection(db, 'forex_deposits'), where('status', '==', 'approved')));
+            if (!forexSnap.empty) {
+                let html = '';
+                for (const doc of forexSnap.docs) {
+                    const deposit = doc.data();
+                    const userDoc = await getDoc(doc(db, 'tradelix_users', deposit.userId));
+                    if (userDoc.exists()) {
+                        const userData = userDoc.data();
+                        html += createSubscriberCard({...userData, uid: deposit.userId}, 'forex', deposit.amount, doc.id);
+                    }
+                }
+                forexList.innerHTML = html;
+            }
+        }
+
+    } catch(e) { 
+        console.error("Error loading subscribers:", e); 
+    }
+};
 </script>
     <script src="chat.js?v=10"></script>
 <style>
@@ -2508,7 +2589,8 @@ window.deleteForexDeposit = async function(depositId) {
         background: rgba(0, 0, 0, 0.85);
         z-index: -1;
         pointer-events: none;
-    }
+ 
+  }
 </style>
 </body>
 </html>

@@ -1595,6 +1595,114 @@
             list.innerHTML = `<p style="color:red; text-align:center; font-size:12px;">Error: ${e.message || 'Unknown'}</p>`; 
         }
     }
+    // ✅ دالة جلب وعرض طلبات الذهب والفوركس في لوحة الأدمن
+window.loadGoldForexRequests = function() {
+    // 1. جلب طلبات الذهب
+    const goldList = document.getElementById('adminGoldDepositList');
+    if (goldList) {
+        onSnapshot(query(collection(db, 'gold_deposits'), where('status', '==', 'pending')), (snapshot) => {
+            if (snapshot.empty) {
+                goldList.innerHTML = '<p style="color:#888; text-align:center; font-size:12px;">No pending Gold deposits.</p>';
+            } else {
+                goldList.innerHTML = snapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return `
+                        <div style="background: #1a1a1a; border: 1px solid #F5C518; border-radius: 10px; padding: 15px; margin-bottom: 10px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span style="color: #fff; font-weight: bold;">${data.userName || 'User'}</span>
+                                <span style="color: #00D084; font-weight: bold;">$${data.amount}</span>
+                            </div>
+                            <div style="color: #999; font-size: 12px; margin-bottom: 8px;">Email: ${data.userEmail}</div>
+                            <div style="color: #999; font-size: 11px; margin-bottom: 12px;">Hash: ${data.txHash}</div>
+                            <div style="display: flex; gap: 10px;">
+                                <button onclick="approveGoldDeposit('${doc.id}', '${data.userId}', ${data.amount})" style="flex:1; background: #00D084; color: #000; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer;">✅ Approve</button>
+                                <button onclick="deleteGoldDeposit('${doc.id}')" style="flex:1; background: #FF4757; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer;">🗑️ Delete</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        });
+    }
+
+    // 2. جلب طلبات الفوركس
+    const forexList = document.getElementById('adminForexDepositList');
+    if (forexList) {
+        onSnapshot(query(collection(db, 'forex_deposits'), where('status', '==', 'pending')), (snapshot) => {
+            if (snapshot.empty) {
+                forexList.innerHTML = '<p style="color:#888; text-align:center; font-size:12px;">No pending Forex deposits.</p>';
+            } else {
+                forexList.innerHTML = snapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return `
+                        <div style="background: #1a1a1a; border: 1px solid #00BFFF; border-radius: 10px; padding: 15px; margin-bottom: 10px;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <span style="color: #fff; font-weight: bold;">${data.userName || 'User'}</span>
+                                <span style="color: #00D084; font-weight: bold;">$${data.amount}</span>
+                            </div>
+                            <div style="color: #999; font-size: 12px; margin-bottom: 8px;">Email: ${data.userEmail}</div>
+                            <div style="color: #999; font-size: 11px; margin-bottom: 12px;">Hash: ${data.txHash}</div>
+                            <div style="display: flex; gap: 10px;">
+                                <button onclick="approveForexDeposit('${doc.id}', '${data.userId}', ${data.amount})" style="flex:1; background: #00D084; color: #000; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer;">✅ Approve</button>
+                                <button onclick="deleteForexDeposit('${doc.id}')" style="flex:1; background: #FF4757; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer;">🗑️ Delete</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        });
+    }
+};
+
+// 3. دالة قبول طلب إيداع الذهب
+window.approveGoldDeposit = async function(depositId, userId, amount) {
+    if (!confirm('Are you sure you want to approve this Gold deposit?')) return;
+    try {
+        // تحديث حالة الطلب إلى مقبول
+        await updateDoc(doc(db, 'gold_deposits', depositId), { status: 'approved' });
+        // إضافة المبلغ لرصيد المستخدم
+        const userRef = doc(db, 'tradelix_users', userId);
+        const userSnap = await getDocs(query(collection(db, 'tradelix_users'), where('__name__', '==', userId)));
+        if (!userSnap.empty) {
+            const currentBalance = userSnap.docs[0].data().balance || 0;
+            await updateDoc(userRef, { balance: currentBalance + amount });
+        }
+        alert('✅ Gold Deposit Approved and Balance Updated!');
+    } catch (e) { console.error(e); alert('❌ Error approving deposit'); }
+};
+
+// 4. دالة حذف طلب إيداع الذهب
+window.deleteGoldDeposit = async function(depositId) {
+    if (!confirm('Are you sure you want to delete this Gold deposit request?')) return;
+    try {
+        await deleteDoc(doc(db, 'gold_deposits', depositId));
+        alert('🗑️ Gold Deposit Request Deleted!');
+    } catch (e) { console.error(e); alert('❌ Error deleting deposit'); }
+};
+
+// 5. دالة قبول طلب إيداع الفوركس
+window.approveForexDeposit = async function(depositId, userId, amount) {
+    if (!confirm('Are you sure you want to approve this Forex deposit?')) return;
+    try {
+        await updateDoc(doc(db, 'forex_deposits', depositId), { status: 'approved' });
+        const userRef = doc(db, 'tradelix_users', userId);
+        const userSnap = await getDocs(query(collection(db, 'tradelix_users'), where('__name__', '==', userId)));
+        if (!userSnap.empty) {
+            const currentBalance = userSnap.docs[0].data().balance || 0;
+            await updateDoc(userRef, { balance: currentBalance + amount });
+        }
+        alert('✅ Forex Deposit Approved and Balance Updated!');
+    } catch (e) { console.error(e); alert('❌ Error approving deposit'); }
+};
+
+// 6. دالة حذف طلب إيداع الفوركس
+window.deleteForexDeposit = async function(depositId) {
+    if (!confirm('Are you sure you want to delete this Forex deposit request?')) return;
+    try {
+        await deleteDoc(doc(db, 'forex_deposits', depositId));
+        alert('🗑️ Forex Deposit Request Deleted!');
+    } catch (e) { console.error(e); alert('❌ Error deleting deposit'); }
+};
 
     async function processDeposit(requestId, userId, amount, action) {
         if (!confirm(`Are you sure you want to ${action} this deposit?`)) return;

@@ -2556,7 +2556,7 @@ window.loadGoldForexSubscribers = async function() {
                 <div style="display: flex; flex-direction: column; gap: 10px; align-items: center;">
                     <span style="color: #00D084; font-size: 12px; font-weight: 900; margin-bottom: 5px;">ACTIVE</span>
                     <!-- ✅ زر الإدارة الصحيح -->
-                     <button onclick="openUserTradeDetail('${user.uid}')" style="width: 110px; background: #D4A017; color: #000; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🛠️ Manage</button>
+                    <button onclick="openUserTradeDetail('${user.uid}'); setTimeout(() => loadGoldForexSubscribers(), 500);" style="width: 110px; background: #D4A017; color: #000; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🛠️ Manage</button>
                     
                     <button onclick="resetUserBalance('${user.uid}', '${type}')" style="width: 110px; background: #E74C3C; color: #fff; border: none; padding: 10px 0; border-radius: 10px; font-weight: 900; font-size: 14px; cursor: pointer; font-family: 'Tajawal', sans-serif;">🗑️ Delete</button>
                 </div>
